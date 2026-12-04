@@ -7,7 +7,8 @@ load_dotenv()
 DB_USER = os.getenv("DB_USER")
 DB_PASSWORD = os.getenv("DB_PASSWORD")
 DB_HOST = os.getenv("DB_HOST")
-DB_PORT = os.getenv("DB_PORT")
+DB_PORT = int(os.getenv("DB_PORT") or 1521)
+DB_SERVICE = os.getenv("DB_SERVICE")
 
 def init_pool():
     oracledb.create_pool(
@@ -15,6 +16,7 @@ def init_pool():
         password=DB_PASSWORD,
         host=DB_HOST,
         port=DB_PORT,
+        service=DB_SERVICE,
         min=1,
         max=10,
         pool_alias="new_pool"

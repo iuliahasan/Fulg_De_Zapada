@@ -6,23 +6,21 @@ def hash_password(password):
     return hashlib.sha256(password.encode('utf-8')).hexdigest()
 
 def authenticate(username, password):
-    user = find_by_username(username, password)
+    """Intoarce obiectul User daca datele sunt corecte, altfel None."""
+    user = find_by_username(username)
 
-    if user is None:
-        return False
+    if user is None or user.password != hash_password(password):
+        return None
 
-    return user.password == hash_password(password)
+    return user
 
 def register(username, password):
     if not username or not password:
         return False
 
-    existing_user = find_by_username(username, password)
-
-    if existing_user is not None:
+    if find_by_username(username) is not None:
         return False
 
-    hashed_password = hash_password(password)
-    create_user(username, hashed_password)
+    create_user(username, hash_password(password))
 
     return True

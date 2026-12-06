@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Fulg de Zăpadă</title>
+  <meta name="description" content="Chatbot educațional pentru IT: explicații pas cu pas, compilator online și planuri de studiu." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.css" />
+  <link rel="stylesheet" href="style.css" />
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>❄</text></svg>" />
+</head>
+<body>
+  <canvas id="snow" aria-hidden="true"></canvas>
+  <div class="aurora" aria-hidden="true"><span></span><span></span><span></span></div>
+
+  <!-- ============================ AUTH ============================ -->
+  <main id="auth" class="auth" hidden>
+    <section class="auth-hero">
+      <div class="hero-flake" id="heroFlake"></div>
+      <p class="eyebrow">Chatbot educațional · domeniul IT</p>
+      <h1 class="display">Fulg de <em>Zăpadă</em></h1>
+      <p class="lede">Asistentul tău pentru informatică: îți explică pas cu pas concepte de POO, algoritmi,
+        C/C++, rețele și IoT, îți verifică codul într-un compilator online și îți construiește
+        planuri de studiu pe măsura ta. Te ghidează — nu îți rezolvă tema.</p>
+      <ul class="hero-features">
+        <li><span class="hf-icon">❄</span><div><b>Cercetare</b><small>explicații pe nivelul tău</small></div></li>
+        <li><span class="hf-icon">{ }</span><div><b>Compilator</b><small>rulezi și primești sugestii</small></div></li>
+        <li><span class="hf-icon">⟡</span><div><b>Plan de studiu</b><small>optimizat genetic</small></div></li>
+      </ul>
+    </section>
+
+    <section class="auth-card glass" aria-label="Autentificare">
+      <div class="auth-mascot" id="authMascot"></div>
+      <div class="tabs" role="tablist">
+        <button role="tab" class="tab active" data-tab="login" aria-selected="true">Autentificare</button>
+        <button role="tab" class="tab" data-tab="register" aria-selected="false">Cont nou</button>
+        <span class="tab-ink"></span>
+      </div>
+
+      <form id="loginForm" class="form" autocomplete="on">
+        <label class="field"><span>Utilizator</span>
+          <input name="username" autocomplete="username" required placeholder="ex. iulia" /></label>
+        <label class="field"><span>Parolă</span>
+          <input name="password" type="password" autocomplete="current-password" required placeholder="••••••••" /></label>
+        <button class="btn primary" type="submit"><span>Intră</span><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+      </form>
+
+      <form id="registerForm" class="form" hidden autocomplete="off">
+        <label class="field"><span>Utilizator</span>
+          <input name="username" required placeholder="alege un nume" /></label>
+        <label class="field"><span>Parolă</span>
+          <input name="password" type="password" required minlength="4" placeholder="minim 4 caractere" autocomplete="new-password" /></label>
+        <label class="field"><span>Confirmare parolă</span>
+          <input name="confirm" type="password" required placeholder="repetă parola" autocomplete="new-password" /></label>
+        <button class="btn primary" type="submit"><span>Creează cont</span><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+      </form>
+
+      <p class="form-error" id="authError" role="alert"></p>
+    </section>
+  </main>
+
+  <!-- ============================ APP ============================ -->
+  <div id="app" class="app" hidden>
+    <aside class="sidebar glass" id="sidebar">
+      <div class="brand">
+        <div class="brand-flake" id="brandFlake"></div>
+        <div><strong>Fulg de Zăpadă</strong><small>asistent IT</small></div>
+      </div>
+      <button class="btn ghost new-chat" id="newChat">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg> Conversație nouă
+      </button>
+      <p class="side-label">Conversații</p>
+      <nav class="threads" id="threads"></nav>
+
+      <div class="progress-card" id="progressCard">
+        <div class="pc-top"><span class="pc-rank" id="rankName">Fulguleț</span><span class="pc-streak" id="streak" title="Zile consecutive de învățare">❄ 0</span></div>
+        <div class="pc-bar"><i id="xpBar"></i></div>
+        <div class="pc-meta"><span id="xpText">0 XP</span><span id="xpNext">100 până la Ninsoare</span></div>
+      </div>
+
+      <div class="me">
+        <div class="avatar" id="avatar">?</div>
+        <div class="me-info"><strong id="meName">—</strong><small id="meLevel">Începător</small></div>
+        <button class="icon-btn" id="logout" title="Deconectare" aria-label="Deconectare">
+          <svg viewBox="0 0 24 24"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <section class="main">
+      <header class="topbar">
+        <button class="icon-btn menu" id="menuBtn" aria-label="Meniu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+        <div class="views" role="tablist" id="views">
+          <button role="tab" data-view="chat" class="on" aria-selected="true">
+            <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg> Cercetare</button>
+          <button role="tab" data-view="code" aria-selected="false">
+            <svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16"/></svg> Compilator</button>
+          <span class="views-ink"></span>
+        </div>
+        <div class="topbar-meta" id="topMeta"></div>
+      </header>
+
+      <!-- ---------------- CHAT VIEW ---------------- -->
+      <div class="view chat-view" id="chatView">
+        <div class="feed" id="feed">
+          <div class="empty" id="empty">
+            <div class="empty-mascot" id="emptyMascot"></div>
+            <h2 class="display">Salut! Eu sunt <em>Fulgi</em>.</h2>
+            <p>Întreabă-mă orice despre IT — îți explic pas cu pas, pe nivelul tău. Poți să-mi trimiți și codul tău pentru verificare.</p>
+            <div class="feature-cards">
+              <button class="fcard" data-action="research"><b>❄ Cercetare</b><span>Explicații, exemple și quiz-uri pentru concepte de POO, algoritmi, C/C++, rețele, IoT.</span></button>
+              <button class="fcard" data-action="code"><b>{ } Compilator</b><span>Scrii, rulezi și primești sugestii în timp ce scrii — inclusiv pentru cerințele din comentarii.</span></button>
+              <button class="fcard" data-action="plan"><b>⟡ Plan de studiu</b><span>Un algoritm genetic îți alege modulele potrivite timpului și nivelului tău.</span></button>
+            </div>
+            <div class="suggestions" id="suggestions"></div>
+          </div>
+        </div>
+
+        <form class="composer glass" id="composer">
+          <div class="controls">
+            <div class="seg mode-seg" role="radiogroup" aria-label="Mod" id="modeSeg">
+              <button type="button" role="radio" data-mode="research" aria-checked="true" class="on">Întrebare</button>
+              <button type="button" role="radio" data-mode="plan" aria-checked="false">Plan de studiu</button>
+              <span class="seg-ink"></span>
+            </div>
+            <div class="seg" role="radiogroup" aria-label="Nivel" id="levelSeg">
+              <button type="button" role="radio" data-level="beginner" aria-checked="true" class="on">Începător</button>
+              <button type="button" role="radio" data-level="intermediate" aria-checked="false">Intermediar</button>
+              <button type="button" role="radio" data-level="advanced" aria-checked="false">Avansat</button>
+              <span class="seg-ink"></span>
+            </div>
+            <div class="plan-controls" id="planControls" hidden>
+              <label class="range"><span>Timp <b id="timeVal">90</b> min</span>
+                <input type="range" id="timeRange" min="30" max="240" step="15" value="90" /></label>
+              <label class="range"><span>Generații <b id="genVal">15</b></span>
+                <input type="range" id="genRange" min="5" max="60" step="5" value="15" /></label>
+            </div>
+          </div>
+          <div class="attached" id="attached" hidden>
+            <span class="att-icon">{ }</span>
+            <span class="att-text" id="attachedText">cod atașat</span>
+            <button type="button" class="att-x" id="detach" aria-label="Elimină codul atașat">×</button>
+          </div>
+          <div class="input-row">
+            <button type="button" class="icon-btn attach-btn" id="attachBtn" title="Atașează codul din compilator" aria-label="Atașează codul din compilator">
+              <svg viewBox="0 0 24 24"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>
+            </button>
+            <textarea id="question" rows="1" placeholder="ex. Ce este polimorfismul?"></textarea>
+            <button class="send" type="submit" aria-label="Trimite">
+              <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <!-- ---------------- CODE VIEW ---------------- -->
+      <div class="view code-view" id="codeView" hidden>
+        <section class="editor-panel glass">
+          <div class="editor-bar">
+            <select id="langSelect" aria-label="Limbaj">
+              <option value="python">Python</option>
+              <option value="c">C</option>
+              <option value="cpp">C++</option>
+            </select>
+            <span class="file-name" id="fileName">main.py</span>
+            <div class="editor-actions">
+              <button class="btn ghost sm" id="resetCode" title="Încarcă exemplul">Exemplu</button>
+              <button class="btn ghost sm" id="sendToChat" title="Trimite codul în conversație pentru verificare">
+                <svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg> Întreabă-l pe Fulgi</button>
+              <button class="btn primary sm" id="runBtn" title="Rulează (Ctrl/⌘ + Enter)">
+                <svg viewBox="0 0 24 24"><path d="M7 5l12 7-12 7z"/></svg> Rulează</button>
+            </div>
+          </div>
+          <div class="editor" id="editor"></div>
+          <div class="console">
+            <div class="console-tabs">
+              <button data-ct="output" class="on">Output</button>
+              <button data-ct="stdin">Input (stdin)</button>
+              <span class="run-meta" id="runMeta"></span>
+            </div>
+            <pre class="console-out" id="consoleOut"><span class="muted">Apasă „Rulează” sau Ctrl/⌘ + Enter.</span></pre>
+            <textarea class="console-in" id="stdin" hidden placeholder="Datele de intrare pentru program, câte una pe linie…"></textarea>
+          </div>
+        </section>
+
+        <aside class="assistant glass">
+          <header class="assist-head">
+            <div class="assist-mascot" id="assistMascot"></div>
+            <div><strong>Asistentul de cod</strong><small id="assistStatus">îți citesc codul pe măsură ce scrii</small></div>
+          </header>
+          <p class="assist-summary" id="assistSummary"></p>
+          <div class="assist-list" id="assistList"></div>
+          <p class="assist-note">Scrie cerința într-un comentariu (ex. <code># TODO: verifică dacă e palindrom</code>) și primești indicii — nu soluția completă.</p>
+        </aside>
+      </div>
+    </section>
+  </div>
+
+  <div class="tooltip" id="tooltip" role="tooltip"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/python/python.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/mode/clike/clike.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/matchbrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/edit/closebrackets.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/selection/active-line.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.16/addon/runmode/runmode.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

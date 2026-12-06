@@ -2,41 +2,31 @@ import random
 
 from Database.database import get_connection
 
+def _row_to_module(row):
+    return {
+        'module_id': row[0],
+        'topic': row[1],
+        'title': row[2],
+        'difficulty': row[3],
+        'duration_minutes': row[4]
+    }
+
 def _fetch_modules_from_db(topic_filter):
     connection = get_connection()
     cursor = connection.cursor()
-    modules = []
 
     try:
-        query = '''SELECT module_id, topic, title, difficulty, duration_minutes
-            FROM Study_Modules WHERE LOWER(topic) LIKE :1 or LOWER(title) LIKE :1'''
-        cursor.execute(query, [f"%{topic_filter}%"])
-
-        for row in cursor.fetchall():
-            modules.append(
-                {'module_id': row[0],
-                 'topic': row[1],
-                 'title': row[2],
-                 'difficulty': row[3],
-                 'duration_minutes': row[4]
-                }
-            )
+        cursor.execute('''SELECT module_id, topic, title, difficulty, duration_minutes
+            FROM Study_Modules WHERE LOWER(topic) LIKE :1 OR LOWER(title) LIKE :1''',
+            [f"%{topic_filter}%"])
+        modules = [_row_to_module(row) for row in cursor.fetchall()]
 
         if not modules:
-            cursor.execute('''SELECT module_it, topic, title, 
-            difficulty, duration_minutes FROM Study_Modules''')
+            cursor.execute('''SELECT module_id, topic, title,
+                difficulty, duration_minutes FROM Study_Modules''')
+            modules = [_row_to_module(row) for row in cursor.fetchall()]
 
-            for row in cursor.fetchall():
-                modules.append(
-                    {'module_id': row[0],
-                     'topic': row[1],
-                     'title': row[2],
-                     'difficulty': row[3],
-                     'duration_minutes': row[4]
-                    }
-                )
-
-            return modules
+        return modules
     finally:
         cursor.close()
         connection.close()
@@ -51,7 +41,7 @@ def generate_optimal_study(question, current_level='beginner', max_time=90):
     modules = _fetch_modules_from_db(topic)
 
     if not modules:
-        return 'Nu exista module de studiu dispnibile in baza de date'
+        return 'Nu exista module de studiu disponibile in baza de date'
 
     num_modules = len(modules)
     target_difficulty_map = {
@@ -108,14 +98,14 @@ def generate_optimal_study(question, current_level='beginner', max_time=90):
     best_chromosome = max(population, key=fitness)
     selected_modules = [modules[i] for i, gene in enumerate(best_chromosome) if gene == 1]
 
-    if not selected_modules:
+    if not selected_modules or fitness(best_chromosome) == 0:
         return 'Nu am putut genera un plan optimizat pentru parametrii ceruti'
 
     total_time = sum(m['duration_minutes'] for m in selected_modules)
     result = f'Plan de studiu optimizat (Nivel: {current_level}, durata: {total_time}/{max_time} minute)\n'
 
-    for index, module in enumerate(selected_modules,1):
-        result += (f'{index}. {module["topic"].upper()} {module["title"]} '
-                   f'{module["difficulty"]} /10 {module['duration_minutes']} minutes)\n')
+    for index, module in enumerate(selected_modules, 1):
+        result += (f"{index}. {module['topic'].upper()} - {module['title']} "
+                   f"(dificultate {module['difficulty']}/10, {module['duration_minutes']} minute)\n")
 
     return result.strip()

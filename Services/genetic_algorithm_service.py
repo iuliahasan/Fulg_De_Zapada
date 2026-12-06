@@ -17,8 +17,8 @@ def _fetch_modules_from_db(topic_filter):
 
     try:
         cursor.execute('''SELECT module_id, topic, title, difficulty, duration_minutes
-            FROM Study_Modules WHERE LOWER(topic) LIKE :1 OR LOWER(title) LIKE :1''',
-            [f"%{topic_filter}%"])
+            FROM Study_Modules WHERE LOWER(topic) LIKE :1 OR LOWER(title) LIKE :2''',
+            [f"%{topic_filter}%", f"%{topic_filter}%"])
         modules = [_row_to_module(row) for row in cursor.fetchall()]
 
         if not modules:

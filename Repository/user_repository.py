@@ -19,7 +19,7 @@ def find_by_username(username):
     cursor = connection.cursor()
 
     try:
-        cursor.execute('''SELECT userId, username, password, current_level, created_at
+        cursor.execute('''SELECT user_id, username, password, current_level, created_at
         FROM Utilizatori WHERE username = :1''', [username])
         record = cursor.fetchone()
 

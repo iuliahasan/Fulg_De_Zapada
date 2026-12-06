@@ -25,6 +25,7 @@ import sqlite3
 from datetime import date, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import ssl
 
 import code_zone
 import knowledge

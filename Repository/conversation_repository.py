@@ -5,7 +5,7 @@ def save_conversation(username, question, answer):
     connection = get_connection()
     cursor = connection.cursor()
     try:
-        cursor.execute('''INSERT INTO Conversatii(username, question, answer, time) VALUES (:1, :2, :3, CURRENT_TIMESTAMP)''',
+        cursor.execute('''INSERT INTO student.Conversatii(username, question, answer, time) VALUES (:1, :2, :3, CURRENT_TIMESTAMP)''',
                    [username, question, answer])
         connection.commit()
     finally:
@@ -16,7 +16,7 @@ def get_conversations_by_user(username):
     connection = get_connection()
     cursor = connection.cursor()
     try:
-        cursor.execute('''SELECT * FROM Conversatii WHERE username = :1 ORDER BY time ASC''', [username])
+        cursor.execute('''SELECT * FROM student.Conversatii WHERE username = :1 ORDER BY time ASC''', [username])
         conversations = []
 
         for record in cursor.fetchall():

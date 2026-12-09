@@ -17,7 +17,7 @@ class ChatbotWindow:
         top.pack(fill='x', padx=10, pady=(10, 0))
         tk.Label(top, text='Nivel:').pack(side='left')
         self.level = tk.StringVar(value=user.level if user.level in LEVELS else 'beginner')
-        tk.OptionMenu(top, self.level, *LEVELS).pack(side='left', padx=5)
+        tk.OptionMenu(top, self.level, *LEVELS, command=self.on_level_change).pack(side='left', padx=5)
 
         self.chat_area = ScrolledText(self.window, wrap=tk.WORD, state='disabled')
         self.chat_area.pack(padx=10, pady=10, fill='both', expand=True)
@@ -67,6 +67,25 @@ class ChatbotWindow:
 
         self._show_exchange(question, answer)
         self.entry.delete(0, tk.END)
+
+    def on_level_change(self, new_level):
+        """Salvează imediat în Oracle noul nivel selectat manual de utilizator."""
+        from Database.database import get_connection
+
+        conn = get_connection()
+        cursor = conn.cursor()
+
+        try:
+            cursor.execute(
+                "UPDATE student.Utilizatori SET current_level = :1 WHERE username = :2",
+                [new_level, self.user.username]
+            )
+
+            conn.commit()
+            self.user.level = new_level
+        finally:
+            cursor.close()
+            conn.close()
 
     def run(self):
         self.window.mainloop()

@@ -7,7 +7,7 @@ def _row_to_module(row):
         'module_id': row[0],
         'topic': row[1],
         'title': row[2],
-        'difficulty': row[3],
+        'difficulty': int(row[3]),
         'duration_minutes': row[4]
     }
 

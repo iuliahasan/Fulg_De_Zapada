@@ -25,7 +25,6 @@ import sqlite3
 from datetime import date, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-import ssl
 
 import code_zone
 import knowledge
@@ -34,7 +33,6 @@ ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 DB_PATH = ROOT / "fulg.db"
 PORT = int(os.environ.get("PORT", 8775))
-
 TOPICS = ["python", "sql", "oracle", "retele", "algoritmi"]
 TARGET_DIFFICULTY = {"beginner": 5, "intermediate": 10, "advanced": 15}
 XP = {"research": 10, "plan": 10, "run": 5, "quiz": 15}

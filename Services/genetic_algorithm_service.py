@@ -1,5 +1,4 @@
 import random
-
 from Database.database import get_connection
 
 def _row_to_module(row):
@@ -30,8 +29,8 @@ def _fetch_modules_from_db(question):
             kw_root = keyword[:5] if len(keyword) >= 6 else keyword
             cursor.execute(
                 '''SELECT module_id, topic, title, difficulty, duration_minutes
-                   FROM student.Study_Modules 
-                   WHERE LOWER(topic) LIKE :1 AND LOWER(title) LIKE :2''',
+                   FROM Study_Modules 
+                   WHERE LOWER(topic) LIKE ? AND LOWER(title) LIKE ?''',
                 [f"%{topic}%", f"%{kw_root}%"]
             )
             modules = [_row_to_module(row) for row in cursor.fetchall()]
@@ -40,8 +39,8 @@ def _fetch_modules_from_db(question):
         if not modules:
             cursor.execute(
                 '''SELECT module_id, topic, title, difficulty, duration_minutes
-                FROM student.Study_Modules 
-                WHERE LOWER(topic) LIKE :1''',
+                FROM Study_Modules 
+                WHERE LOWER(topic) LIKE ?''',
                 [f"%{topic}%"]
             )
             modules = [_row_to_module(row) for row in cursor.fetchall()]
@@ -51,7 +50,7 @@ def _fetch_modules_from_db(question):
             conditions = [f"LOWER(title) LIKE :{i + 1}" for i in range(len(search_words))]
             params = [f"%{w}%" for w in search_words]
             query = f"""SELECT module_id, topic, title, difficulty, duration_minutes
-                                    FROM student.Study_Modules 
+                                    FROM Study_Modules 
                                     WHERE {' OR '.join(conditions)}"""
             cursor.execute(query, params)
             modules = [_row_to_module(row) for row in cursor.fetchall()]

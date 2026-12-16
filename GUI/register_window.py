@@ -30,16 +30,19 @@ class RegisterWindow:
 
         if not username or not password:
             messagebox.showerror("Eroare", 'Completati toate campurile', parent=self.window)
+
             return
 
         if password != confirm_password:
             messagebox.showerror("Eroare", 'Parole diferite', parent=self.window)
+
             return
 
         try:
             success = register(username, password)
         except Exception as e:
             messagebox.showerror("Eroare", f'Nu ma pot conecta la baza de date:\n{e}', parent=self.window)
+
             return
 
         if success:

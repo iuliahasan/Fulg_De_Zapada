@@ -6,9 +6,11 @@ def create_user(username, password, level='beginner'):
     cursor = connection.cursor()
 
     try:
-        cursor.execute('''INSERT INTO student.Utilizatori (username, password,
-            current_level, created_at) VALUES (:1, :2, :3, CURRENT_TIMESTAMP)''',
-            [username, password, level])
+        cursor.execute(
+            '''INSERT INTO Utilizatori (username, password, current_level, created_at, xp, streak)
+               VALUES (?, ?, ?, CURRENT_TIMESTAMP, 0, 0)''',
+            [username, password, level]
+        )
         connection.commit()
     finally:
         cursor.close()
@@ -19,21 +21,27 @@ def find_by_username(username):
     cursor = connection.cursor()
 
     try:
-        cursor.execute('''SELECT user_id, username, password, current_level, created_at
-        FROM student.Utilizatori WHERE username = :1''', [username])
+        cursor.execute(
+            '''SELECT userId, username, password, created_at, xp, streak, last_active, current_level
+               FROM Utilizatori WHERE username = ?''',
+            [username]
+        )
         record = cursor.fetchone()
 
         if record:
             return User(
                 user_id=record[0],
                 name=record[1],
-                email=None,
                 password=record[2],
-                created_at=record[4],
-                level=record[3]
+                created_at=record[3],
+                xp=record[4] or 0,
+                streak=record[5] or 0,
+                last_active=record[6],
+                level=record[7] or 'beginner'
             )
 
         return None
+
     finally:
         cursor.close()
         connection.close()

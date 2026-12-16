@@ -1,20 +1,3 @@
-"""
-Fulg de Zapada - server pentru interfata web a chatbot-ului educational.
-
-Backend usor (doar stdlib) care expune printr-un API JSON:
-  - autentificare / inregistrare (parole SHA-256, ca in Services/authentication.py)
-  - conversatii separate (fiecare discutie are istoricul ei)
-  - zona de cercetare: explicatii pas cu pas adaptate nivelului + verificarea codului trimis (knowledge.py)
-  - compilatorul online si asistentul de cod: rulare Python/C/C++ si sugestii automate (codezone.py)
-  - plan de studiu generat cu algoritm genetic (portat din Services/genetic_algorithm_service.py)
-  - motivare: puncte XP, serie de zile, quiz-uri si feedback pe raspunsuri
-
-Datele stau intr-o baza SQLite locala (web/fulg.db), populata cu module demo, ca sa poata rula fara Oracle.
-Serverul asculta doar pe 127.0.0.1, pentru ca zona de cod ruleaza programe pe masina locala.
-
-Pornire:  python3 web/server.py   ->  http://localhost:8775
-"""
-
 import hashlib
 import json
 import os
@@ -22,14 +5,20 @@ import random
 import re
 import secrets
 import sqlite3
+import sys
 from datetime import date, timedelta
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent
+PARENT_ROOT = ROOT.parent
+
+if str(PARENT_ROOT) not in sys.path:
+    sys.path.append(str(PARENT_ROOT))
+
 import code_zone
 import knowledge
 
-ROOT = Path(__file__).resolve().parent
 STATIC = ROOT / "static"
 DB_PATH = ROOT / "fulg.db"
 PORT = int(os.environ.get("PORT", 8775))
@@ -127,25 +116,55 @@ def init_db():
 def hash_password(password):
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
+def fetch_modules(question):
+    """Logica de cautare in 3 pasi adusa din aplicatia desktop (geneticAlg.py)."""
+    parts = [w.strip("?,.!;:") for w in knowledge.norm(question).split() if w.strip("?,.!;:")]
 
-def fetch_modules(topic):
     with db() as conn:
-        rows = conn.execute(
-            "SELECT * FROM Study_Modules WHERE LOWER(topic) LIKE ? OR LOWER(title) LIKE ?",
-            (f"%{topic}%", f"%{topic}%"),
-        ).fetchall()
-        if not rows:
-            rows = conn.execute("SELECT * FROM Study_Modules").fetchall()
-    return [dict(r) for r in rows]
+        if not parts:
+            return [dict(r) for r in conn.execute("SELECT * FROM Study_Modules").fetchall()]
 
+        # Identificam topicul principal si cuvantul cheie
+        topic = next((w for w in TOPICS if w in parts), parts[0])
+        other_words = [w for w in parts if w != topic]
+        keyword = other_words[0] if other_words else ""
+        rows = []
+
+        # 1. Cautare exacta: TOPIC + RADACINA CUVANT CHEIE in titlu (din desktop)
+        if keyword:
+            kw_root = keyword[:5] if len(keyword) >= 6 else keyword
+            rows = conn.execute(
+                "SELECT * FROM Study_Modules WHERE LOWER(topic) LIKE ? AND LOWER(title) LIKE ?",
+                (f"%{topic}%", f"%{kw_root}%"),
+            ).fetchall()
+            # 2. Daca nu s-a gasit cuvantul in titlu, aducem toate modulele din acel TOPIC
+            if not rows:
+                rows = conn.execute(
+                    "SELECT * FROM Study_Modules WHERE LOWER(topic) LIKE ?",
+                    (f"%{topic}%",),
+                ).fetchall()
+
+            # 3. Cautare dupa orice cuvant din intrebare (folosind radacina de 5 caractere)
+            if not rows:
+                search_words = [w[:5] if len(w) >= 6 else w for w in parts]
+                conditions = " OR ".join(["LOWER(title) LIKE ?" for _ in search_words])
+                params = [f"%{w}%" for w in search_words]
+                rows = conn.execute(f"SELECT * FROM Study_Modules WHERE {conditions}", params).fetchall()
+
+            # 4. Fallback: daca nu se potriveste nimic, aducem toate modulele disponibile
+            if not rows:
+                rows = conn.execute("SELECT * FROM Study_Modules").fetchall()
+
+        return [dict(r) for r in rows]
 
 def me(conn, username):
-    r = conn.execute("SELECT username, current_level, created_at, xp, streak, last_active FROM Utilizatori WHERE username=?",
-                     (username,)).fetchone()
+    r = conn.execute(
+        "SELECT username, current_level, created_at, xp, streak, last_active FROM Utilizatori WHERE username=?",
+        (username,),
+    ).fetchone()
     out = dict(r)
-    out["languages"] = code_zone.available_languages()
+    out["languages"] = code_zone.available_languages()  # Reparat din codeZone in code_zone
     return out
-
 
 def award(conn, username, points):
     """Adauga XP si actualizeaza seria de zile consecutive de invatare."""
@@ -158,14 +177,10 @@ def award(conn, username, points):
     conn.execute("UPDATE Utilizatori SET xp = xp + ?, streak = ?, last_active = ? WHERE username=?",
                  (points, streak, today, username))
 
-
-# ------------------------------------------------------- genetic algorithm ---
-
 def generate_optimal_study(question, level="beginner", max_time=90,
                            population_size=20, generations=15):
-    """Port fidel al algoritmului genetic original + inregistrarea evolutiei."""
     topic = next((w for w in TOPICS if w in knowledge.norm(question)), "")
-    modules = fetch_modules(topic)
+    modules = fetch_modules(question)  # <-- Foloseste cautarea avansata din desktop!
     n = len(modules)
     target = TARGET_DIFFICULTY.get(level.lower(), 9)
 
@@ -227,7 +242,6 @@ def generate_optimal_study(question, level="beginner", max_time=90,
         "fitness": best_fit, "chromosome": best, "history": history, "text": text,
         "params": {"population": population_size, "generations": generations, "mutation": 0.1},
     }
-
 
 # --------------------------------------------------------------- http api ---
 
@@ -442,7 +456,6 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(200, {"ok": True, "me": me(conn, user), "xp_gained": gained})
 
         return self._json(404, {"error": "Not found"})
-
 
 if __name__ == "__main__":
     init_db()

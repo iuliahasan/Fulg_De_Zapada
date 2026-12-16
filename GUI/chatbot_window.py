@@ -2,6 +2,7 @@ import tkinter as tk
 from tkinter import messagebox
 from tkinter.scrolledtext import ScrolledText
 from Services.chatbot_service import process_question, get_user_history
+from Database.database import get_connection
 
 LEVELS = ['beginner', 'intermediate', 'advanced']
 
@@ -16,7 +17,9 @@ class ChatbotWindow:
         top = tk.Frame(self.window)
         top.pack(fill='x', padx=10, pady=(10, 0))
         tk.Label(top, text='Nivel:').pack(side='left')
-        self.level = tk.StringVar(value=user.level if user.level in LEVELS else 'beginner')
+
+        initial_level = user.current_level if user.current_level in LEVELS else 'beginner'
+        self.level = tk.StringVar(value=initial_level)
         tk.OptionMenu(top, self.level, *LEVELS, command=self.on_level_change).pack(side='left', padx=5)
 
         self.chat_area = ScrolledText(self.window, wrap=tk.WORD, state='disabled')
@@ -44,12 +47,13 @@ class ChatbotWindow:
 
     def _show_exchange(self, question, answer):
         self._write(f'Tu: {question}\n')
-        self._write(f'Fulgi:\n{answer}\n\n')
+        self._write(f'Fulg:\n{answer}\n\n')
 
     def load_history(self):
         try:
             for conversation in get_user_history(self.user.username):
                 self._show_exchange(conversation.question, conversation.answer)
+
         except Exception as e:
             self._write(f'(Istoricul nu a putut fi incarcat: {e})\n\n')
 
@@ -69,8 +73,7 @@ class ChatbotWindow:
         self.entry.delete(0, tk.END)
 
     def on_level_change(self, new_level):
-        """Salvează imediat în Oracle noul nivel selectat manual de utilizator."""
-        from Database.database import get_connection
+        """Salvează imediat în SQLite noul nivel selectat manual de utilizator."""
 
         conn = get_connection()
         cursor = conn.cursor()

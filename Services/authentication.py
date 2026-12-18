@@ -6,7 +6,7 @@ def hash_password(password):
     return hashlib.sha256(password.encode('utf-8')).hexdigest()
 
 def authenticate(username, password):
-    """Intoarce obiectul User daca datele sunt corecte, altfel None."""
+    """Intoarce obiectul Utilizator daca datele sunt corecte, altfel None."""
     user = find_by_username(username)
 
     if user is None or user.password != hash_password(password):

@@ -7,7 +7,7 @@ def save_conversation(username, question, answer):
     cursor = connection.cursor()
 
     try:
-        # 1. Cream o discutie noua in tabelul Discutii pentru ca mesajul sa fie vizibil si pe web
+        # 1. Cream o discutie noua in tabela Discutii pentru ca mesajul sa fie vizibil si pe web
         title = question if len(question) <= 48 else question[:46].rstrip() + "…"
         cursor.execute(
             '''INSERT INTO Discutii (username, title, created_at, updated_at)
@@ -16,7 +16,7 @@ def save_conversation(username, question, answer):
         )
         discutie_id = cursor.lastrowid
 
-        # 2. Salvam mesajul propriu-zis in tabelul Conversatii (mode='plan' pentru algoritmul genetic)
+        # 2. Salvam mesajul propriu-zis in tabela Conversatii (mode='plan' pentru algoritmul genetic)
         cursor.execute(
             '''INSERT INTO Conversatii (discutie_id, username, mode, question, answer, time)
                VALUES (?, ?, 'plan', ?, ?, CURRENT_TIMESTAMP)''',

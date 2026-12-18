@@ -163,7 +163,7 @@ def me(conn, username):
         (username,),
     ).fetchone()
     out = dict(r)
-    out["languages"] = code_zone.available_languages()  # Reparat din codeZone in code_zone
+    out["languages"] = code_zone.available_languages()
     return out
 
 def award(conn, username, points):
@@ -186,13 +186,16 @@ def generate_optimal_study(question, level="beginner", max_time=90,
 
     def fitness(chrom):
         t = d = c = 0
+
         for i, g in enumerate(chrom):
             if g:
                 t += modules[i]["duration_minutes"]
                 d += modules[i]["difficulty"]
                 c += 1
+
         if c == 0 or t > max_time:
             return 0
+
         return max(1, 100 - abs(target - d) * 5)
 
     population = [[random.randint(0, 1) for _ in range(n)] for _ in range(population_size)]
@@ -205,17 +208,22 @@ def generate_optimal_study(question, level="beginner", max_time=90,
                         "worst": scores[-1], "population": [c[:] for c in population]})
         parents = population[: population_size // 2]
         nxt = [p[:] for p in parents]
+
         while len(nxt) < population_size:
             p1, p2 = random.sample(parents, 2)
+
             if n > 1:
                 cut = random.randint(1, n - 1)
                 child = p1[:cut] + p2[cut:]
             else:
                 child = p1[:]
+
             if random.random() < 0.1:
                 k = random.randint(0, n - 1)
                 child[k] = 1 - child[k]
+
             nxt.append(child)
+
         population = nxt
 
     best = max(population, key=fitness)
@@ -232,8 +240,10 @@ def generate_optimal_study(question, level="beginner", max_time=90,
         text = "Nu am putut genera un plan optimizat pentru parametrii ceruti."
     else:
         lines = [f"Plan de studiu optimizat (Nivel: {level}, durata: {total_time}/{max_time} minute)"]
+
         for i, m in enumerate(selected, 1):
             lines.append(f"{i}. {m['topic'].upper()} - {m['title']} ({m['difficulty']}/10, {m['duration_minutes']} minute)")
+
         text = "\n".join(lines)
 
     return {

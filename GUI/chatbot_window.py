@@ -1,18 +1,16 @@
 import tkinter as tk
 from tkinter import messagebox
 from tkinter.scrolledtext import ScrolledText
-from tkinter import filedialog
 from Services.chatbot_service import process_question, get_user_history
 from Database.database import get_connection
 from GUI.statistics_window import StatisticsWindow
+from GUI.modules_window import ModulesWindow
 import socket
 import subprocess
 import sys
 import time
 import webbrowser
 from pathlib import Path
-from datetime import datetime
-from fpdf import FPDF
 
 LEVELS = ['beginner', 'intermediate', 'advanced']
 
@@ -35,11 +33,11 @@ class ChatbotWindow:
         self.web_button = tk.Button(top, text='Deschide interfata Web', command=self.open_web_version)
         self.web_button.pack(side='right')
 
-        self.pdf_button = tk.Button(top, text='Export PDF', command=self.export_pdf)
-        self.pdf_button.pack(side='right', padx=(0, 5))
-
         self.profile_button = tk.Button(top, text='Profil', command=self.open_profile)
         self.profile_button.pack(side='right', padx=(0, 5))
+
+        self.modules_button = tk.Button(top, text='Module', command=self.open_modules)
+        self.modules_button.pack(side='right', padx=(0, 5))
 
         self.chat_area = ScrolledText(self.window, wrap=tk.WORD, state='disabled')
         self.chat_area.pack(padx=10, pady=10, fill='both', expand=True)
@@ -134,78 +132,11 @@ class ChatbotWindow:
 
         webbrowser.open(url)
 
-    def export_pdf(self):
-        """Exporta istoricul conversatiei si planurile de studiu intr-un fisier PDF."""
-        content = self.chat_area.get("1.0", tk.END).strip()
-
-        if not content:
-            messagebox.showwarning("Atentie", "Nu exista mesaje de exportat in PDF!")
-
-            return
-
-        # Deschide fereastra de salvare a fisierului
-        default_name = f"Curs_{self.user.username}_{datetime.now().strftime('%Y-%m-%d')}.pdf"
-        file_path = filedialog.asksaveasfilename(
-            defaultextension=".pdf",
-            filetypes=[("Fisiere PDF", "*.pdf")],
-            initialfile=default_name,
-            title="Salveaza cursul ca PDF"
-        )
-
-        if not file_path:
-            return  # Utilizatorul a anulat salvarea
-
-        try:
-            pdf = FPDF()
-            pdf.add_page()
-            pdf.set_auto_page_break(auto=True, margin=15)
-
-            # Incarcam fontul Arial din Windows pentru a suporta diacriticele (ă, â, î, ș, ț)
-            arial_path = Path("C:/Windows/Fonts/arial.ttf")
-            arial_bold_path = Path("C:/Windows/Fonts/arialbd.ttf")
-
-            if arial_path.exists() and arial_bold_path.exists():
-                pdf.add_font("ArialUnicode", "", str(arial_path))
-                pdf.add_font("ArialUnicode", "B", str(arial_bold_path))
-                font_name = "ArialUnicode"
-                clean_content = content
-            else:
-                # Fallback pe alt sistem de operare (inlocuim diacriticele)
-                font_name = "Helvetica"
-                replacements = str.maketrans("ăâîșțĂÂÎȘȚ", "aaistAAIST")
-                clean_content = content.translate(replacements)
-
-            # Antetul documentului
-            pdf.set_font(font_name, "B", 16)
-            pdf.cell(0, 10, f"Plan de Studiu & Curs - {self.user.username}", ln=True, align="C")
-
-            pdf.set_font(font_name, "", 10)
-            data_curenta = datetime.now().strftime("%d.%m.%Y %H:%M")
-            pdf.cell(0, 8, f"Nivel: {self.level.get().capitalize()} | Generat la: {data_curenta}", ln=True, align="C")
-            pdf.ln(5)
-
-            # Linie separatoare
-            pdf.line(10, pdf.get_y(), 200, pdf.get_y())
-            pdf.ln(8)
-
-            # Continutul conversatiei / cursului
-            pdf.set_font(font_name, "", 11)
-            for line in clean_content.splitlines():
-                if line.startswith("Tu:") or line.startswith("Fulgi:"):
-                    pdf.set_font(font_name, "B", 11)
-                    pdf.multi_cell(0, 7, line)
-                    pdf.set_font(font_name, "", 11)
-                else:
-                    pdf.multi_cell(0, 6, line)
-
-            pdf.output(file_path)
-            messagebox.showinfo("Succes", f"Cursul a fost salvat cu succes la:\n{file_path}")
-
-        except Exception as e:
-            messagebox.showerror("Eroare", f"Nu am putut genera fisierul PDF:\n{e}")
-
     def open_profile(self):
         StatisticsWindow(self.window, self.user)
+
+    def open_modules(self):
+        ModulesWindow(self.window)
 
     def run(self):
         self.window.mainloop()
